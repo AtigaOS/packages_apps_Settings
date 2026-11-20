@@ -21,6 +21,15 @@
     android:key="top_level_settings">
 
     <Preference
+        android:key="top_level_atiga"
+        android:title="@string/atiga_title"
+        android:summary="@string/atiga_summary"
+        android:icon="@drawable/ic_atiga_logo"
+        android:order="-999"
+        android:fragment="id.my.atigaproject.atigasettings.AtigaSettingsFragment"
+        settings:controller="id.my.atigaproject.atigasettings.TopLevelSettingsPreferenceController"/>
+
+    <Preference
         android:key="top_level_network"
         android:title="@string/network_dashboard_title"
         android:summary="@string/summary_placeholder"
