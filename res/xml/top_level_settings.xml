@@ -20,14 +20,10 @@
     xmlns:settings="http://schemas.android.com/apk/res-auto"
     android:key="top_level_settings">
 
-    <Preference
-        android:key="top_level_atiga"
-        android:title="@string/atiga_title"
-        android:summary="@string/atiga_summary"
-        android:icon="@drawable/ic_atiga_logo"
-        android:order="-999"
-        android:fragment="id.my.atigaproject.atigasettings.AtigaSettingsFragment"
-        settings:controller="id.my.atigaproject.atigasettings.TopLevelSettingsPreferenceController"/>
+    <id.my.atigaproject.atigasettings.dashboard.usercard.UserCardPreference
+        android:key="top_level_user_card"
+        android:order="-1000"
+        settings:controller="id.my.atigaproject.atigasettings.dashboard.usercard.DashboardUserCard"/>
 
     <Preference
         android:key="top_level_network"
@@ -141,15 +137,6 @@
         android:icon="@drawable/ic_homepage_system_dashboard"
         android:order="10"
         android:fragment="com.android.settings.system.SystemDashboardFragment"/>
-
-    <Preference
-        android:key="top_level_about_device"
-        android:title="@string/about_settings"
-        android:summary="@string/summary_placeholder"
-        android:icon="@drawable/ic_homepage_about"
-        android:order="20"
-        android:fragment="com.android.settings.deviceinfo.aboutphone.MyDeviceInfoFragment"
-        settings:controller="com.android.settings.deviceinfo.aboutphone.TopLevelAboutDevicePreferenceController"/>
 
     <Preference
         android:key="top_level_support"
