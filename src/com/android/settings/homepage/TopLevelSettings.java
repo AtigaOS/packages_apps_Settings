@@ -30,6 +30,7 @@ import android.provider.SearchIndexableResource;
 import androidx.fragment.app.Fragment;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
+import androidx.preference.PreferenceGroup;
 import androidx.preference.PreferenceScreen;
 
 import com.android.settings.R;
@@ -110,9 +111,24 @@ public class TopLevelSettings extends DashboardFragment implements
         final MonetController monet = MonetController.get(getContext());
         final boolean themed = monet.isThemedIconsEnabled();
         final int[] colors = monet.getColors();
+        final boolean changed = applyMonetIcons(screen, themed, colors);
+        if (changed && getListView() != null) {
+            getListView().post(() -> {
+                if (getListView() != null && getListView().getAdapter() != null) {
+                    getListView().getAdapter().notifyDataSetChanged();
+                }
+            });
+        }
+    }
+
+    private boolean applyMonetIcons(PreferenceGroup group, boolean themed, int[] colors) {
         boolean changed = false;
-        for (int i = 0; i < screen.getPreferenceCount(); i++) {
-            final Preference preference = screen.getPreference(i);
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            final Preference preference = group.getPreference(i);
+            if (preference instanceof PreferenceGroup) {
+                changed |= applyMonetIcons((PreferenceGroup) preference, themed, colors);
+                continue;
+            }
             final Drawable icon = preference.getIcon();
             if (!(icon instanceof LayerDrawable)) {
                 continue;
@@ -143,13 +159,7 @@ public class TopLevelSettings extends DashboardFragment implements
             }
             changed = true;
         }
-        if (changed && getListView() != null) {
-            getListView().post(() -> {
-                if (getListView() != null && getListView().getAdapter() != null) {
-                    getListView().getAdapter().notifyDataSetChanged();
-                }
-            });
-        }
+        return changed;
     }
 
     @Override
