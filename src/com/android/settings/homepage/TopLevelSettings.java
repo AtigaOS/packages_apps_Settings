@@ -133,7 +133,7 @@ public class TopLevelSettings extends DashboardFragment implements
             if (!(icon instanceof LayerDrawable)) {
                 continue;
             }
-            final LayerDrawable layerDrawable = (LayerDrawable) icon.mutate();
+            final LayerDrawable layerDrawable = (LayerDrawable) icon;
             if (layerDrawable.getNumberOfLayers() < 2) {
                 continue;
             }
@@ -150,6 +150,7 @@ public class TopLevelSettings extends DashboardFragment implements
             plate.mutate();
             ((ShapeDrawable) plate).getPaint().setColor(
                     themed ? colors[0] : defaultPlateColor);
+            plate.invalidateSelf();
             final Drawable foreground = layerDrawable.getDrawable(1);
             foreground.mutate();
             if (themed) {
@@ -160,6 +161,15 @@ public class TopLevelSettings extends DashboardFragment implements
             changed = true;
         }
         return changed;
+    }
+
+    @Override
+    protected PreferenceGroup getDashboardTileGroup(PreferenceScreen screen) {
+        final Preference card = screen.findPreference("top_level_category_accounts");
+        if (card instanceof PreferenceGroup) {
+            return (PreferenceGroup) card;
+        }
+        return super.getDashboardTileGroup(screen);
     }
 
     @Override

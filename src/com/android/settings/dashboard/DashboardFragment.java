@@ -442,7 +442,7 @@ public abstract class DashboardFragment extends SettingsPreferenceFragment
                 mDashboardFeatureProvider.bindPreferenceToTile(getActivity(), forceRoundedIcons,
                         getMetricsCategory(), pref, tile, key,
                         mPlaceholderPreferenceController.getOrder());
-                screen.addPreference(pref);
+                getDashboardTileGroup(screen).addPreference(pref);
                 mDashboardTilePrefKeys.add(key);
             }
             remove.remove(key);
@@ -452,10 +452,17 @@ public abstract class DashboardFragment extends SettingsPreferenceFragment
             mDashboardTilePrefKeys.remove(key);
             final Preference preference = screen.findPreference(key);
             if (preference != null) {
-                screen.removePreference(preference);
+                getDashboardTileGroup(screen).removePreference(preference);
             }
         }
         mSummaryLoader.setListening(true);
+    }
+
+    /**
+     * Returns the preference group that injected dashboard tiles should be added to.
+     */
+    protected PreferenceGroup getDashboardTileGroup(PreferenceScreen screen) {
+        return screen;
     }
 
     @Override
