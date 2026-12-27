@@ -25,9 +25,11 @@
         android:order="-1000"
         settings:controller="id.my.atigaproject.atigasettings.dashboard.usercard.DashboardUserCard"/>
 
-    <PreferenceCategory
+    <id.my.atigaproject.atigasettings.dashboard.HomepageCardPreference
         android:key="top_level_category_network"
         android:title="@string/atiga_homepage_category_network"
+        settings:allowDividerAbove="false"
+        settings:allowDividerBelow="false"
         android:order="-900">
 
         <Preference
@@ -48,11 +50,13 @@
             android:fragment="com.android.settings.connecteddevice.ConnectedDeviceDashboardFragment"
             settings:controller="com.android.settings.connecteddevice.TopLevelConnectedDevicesPreferenceController"/>
 
-    </PreferenceCategory>
+    </id.my.atigaproject.atigasettings.dashboard.HomepageCardPreference>
 
-    <PreferenceCategory
+    <id.my.atigaproject.atigasettings.dashboard.HomepageCardPreference
         android:key="top_level_category_device"
         android:title="@string/atiga_homepage_category_device"
+        settings:allowDividerAbove="false"
+        settings:allowDividerBelow="false"
         android:order="-800">
 
         <Preference
@@ -98,11 +102,13 @@
             android:fragment="com.android.settings.deviceinfo.StorageSettings"
             settings:controller="com.android.settings.deviceinfo.TopLevelStoragePreferenceController"/>
 
-    </PreferenceCategory>
+    </id.my.atigaproject.atigasettings.dashboard.HomepageCardPreference>
 
-    <PreferenceCategory
+    <id.my.atigaproject.atigasettings.dashboard.HomepageCardPreference
         android:key="top_level_category_privacy"
         android:title="@string/atiga_homepage_category_privacy"
+        settings:allowDividerAbove="false"
+        settings:allowDividerBelow="false"
         android:order="-700">
 
         <Preference
@@ -131,11 +137,13 @@
             android:fragment="com.android.settings.security.SecuritySettings"
             settings:controller="com.android.settings.security.TopLevelSecurityEntryPreferenceController"/>
 
-    </PreferenceCategory>
+    </id.my.atigaproject.atigasettings.dashboard.HomepageCardPreference>
 
-    <PreferenceCategory
+    <id.my.atigaproject.atigasettings.dashboard.HomepageCardPreference
         android:key="top_level_category_accounts"
         android:title="@string/atiga_homepage_category_accounts"
+        settings:allowDividerAbove="false"
+        settings:allowDividerBelow="false"
         android:order="-600">
 
         <Preference
@@ -156,11 +164,13 @@
             android:fragment="com.android.settings.accessibility.AccessibilitySettings"
             settings:controller="com.android.settings.accessibility.TopLevelAccessibilityPreferenceController"/>
 
-    </PreferenceCategory>
+    </id.my.atigaproject.atigasettings.dashboard.HomepageCardPreference>
 
-    <PreferenceCategory
+    <id.my.atigaproject.atigasettings.dashboard.HomepageCardPreference
         android:key="top_level_category_system"
         android:title="@string/atiga_homepage_category_system"
+        settings:allowDividerAbove="false"
+        settings:allowDividerBelow="false"
         android:order="-500">
 
         <Preference
@@ -179,6 +189,6 @@
             android:order="100"
             settings:controller="com.android.settings.support.SupportPreferenceController"/>
 
-    </PreferenceCategory>
+    </id.my.atigaproject.atigasettings.dashboard.HomepageCardPreference>
 
 </PreferenceScreen>
