@@ -51,6 +51,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.TextView.OnEditorActionListener;
@@ -221,6 +222,9 @@ public class ChooseLockPassword extends SettingsActivity {
         protected FooterButton mSkipOrClearButton;
         private FooterButton mNextButton;
         private TextView mMessage;
+        protected CheckBox mAutoPinConfirmOption;
+        private TextView mAutoConfirmSecurityMessage;
+        protected boolean mIsAutoPinConfirmOptionSetManually;
 
         private TextChangedHandler mTextChangedHandler;
 
@@ -461,6 +465,14 @@ public class ChooseLockPassword extends SettingsActivity {
             mPasswordEntry.addTextChangedListener(this);
             mPasswordEntry.requestFocus();
             mPasswordEntryInputDisabler = new TextViewInputDisabler(mPasswordEntry);
+
+            mAutoPinConfirmOption = view.findViewById(R.id.auto_pin_confirm_enabler);
+            mAutoConfirmSecurityMessage =
+                    view.findViewById(R.id.auto_pin_confirm_security_message);
+            if (mAutoPinConfirmOption != null) {
+                mAutoPinConfirmOption.setOnClickListener(
+                        v -> mIsAutoPinConfirmOptionSetManually = true);
+            }
 
             final Activity activity = getActivity();
 
@@ -957,12 +969,21 @@ public class ChooseLockPassword extends SettingsActivity {
                 mPasswordRequirementAdapter.setRequirements(messages);
                 // Enable/Disable the next button accordingly.
                 setNextEnabled(errorCode == NO_ERROR);
+                // set the visibility of pin_auto_confirm option accordingly
+                setAutoPinConfirmOption(errorCode == NO_ERROR, length);
             } else {
                 // Hide password requirement view when we are just asking user to confirm the pw.
                 mPasswordRestrictionView.setVisibility(View.GONE);
                 setHeaderText(getString(mUiStage.getHint(mIsAlphaMode, getStageType())));
                 setNextEnabled(canInput && length >= mPasswordMinLength);
                 mSkipOrClearButton.setVisibility(toVisibility(canInput && length > 0));
+                // Hide the pin_confirm option when we are just asking user to confirm the pwd.
+                if (mAutoPinConfirmOption != null) {
+                    mAutoPinConfirmOption.setVisibility(View.GONE);
+                }
+                if (mAutoConfirmSecurityMessage != null) {
+                    mAutoConfirmSecurityMessage.setVisibility(View.GONE);
+                }
             }
             int message = mUiStage.getMessage(mIsAlphaMode, getStageType());
             if (message != 0) {
@@ -979,6 +1000,26 @@ public class ChooseLockPassword extends SettingsActivity {
 
         protected int toVisibility(boolean visibleOrGone) {
             return visibleOrGone ? View.VISIBLE : View.GONE;
+        }
+
+        private void setAutoPinConfirmOption(boolean enabled, int length) {
+            if (mAutoPinConfirmOption == null || mAutoConfirmSecurityMessage == null) {
+                return;
+            }
+            if (enabled
+                    && !mIsAlphaMode
+                    && length >= LockPatternUtils.MIN_AUTO_PIN_REQUIREMENT_LENGTH) {
+                mAutoPinConfirmOption.setVisibility(View.VISIBLE);
+                mAutoConfirmSecurityMessage.setVisibility(View.VISIBLE);
+                if (!mIsAutoPinConfirmOptionSetManually) {
+                    mAutoPinConfirmOption.setChecked(
+                            length == LockPatternUtils.MIN_AUTO_PIN_REQUIREMENT_LENGTH);
+                }
+            } else {
+                mAutoPinConfirmOption.setVisibility(View.GONE);
+                mAutoConfirmSecurityMessage.setVisibility(View.GONE);
+                mAutoPinConfirmOption.setChecked(false);
+            }
         }
 
         private void setHeaderText(String text) {
@@ -1022,6 +1063,12 @@ public class ChooseLockPassword extends SettingsActivity {
             getFragmentManager().beginTransaction().add(mSaveAndFinishWorker,
                     FRAGMENT_TAG_SAVE_AND_FINISH).commit();
             getFragmentManager().executePendingTransactions();
+
+            // update the setting before triggering the password save workflow,
+            // so that pinLength information is stored accordingly when setting is turned on.
+            mLockPatternUtils.setAutoPinConfirm(
+                    mAutoPinConfirmOption != null && mAutoPinConfirmOption.isChecked(),
+                    mUserId);
 
             final boolean required = getActivity().getIntent().getBooleanExtra(
                     EncryptionInterstitial.EXTRA_REQUIRE_PASSWORD, true);

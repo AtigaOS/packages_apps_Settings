@@ -16,8 +16,10 @@
 
 package com.android.settings.security.screenlock;
 
+import android.app.Activity;
 import android.app.settings.SettingsEnums;
 import android.content.Context;
+import android.content.Intent;
 import android.os.UserHandle;
 import android.provider.SearchIndexableResource;
 
@@ -41,6 +43,9 @@ public class ScreenLockSettings extends DashboardFragment
         implements OwnerInfoPreferenceController.OwnerInfoCallback {
 
     private static final String TAG = "ScreenLockSettings";
+
+    public static final int AUTO_PIN_SETTING_ENABLING_REQUEST_CODE = 501;
+    public static final int AUTO_PIN_SETTING_DISABLING_REQUEST_CODE = 502;
 
     private static final int MY_USER_ID = UserHandle.myUserId();
     private LockPatternUtils mLockPatternUtils;
@@ -72,11 +77,37 @@ public class ScreenLockSettings extends DashboardFragment
         use(OwnerInfoPreferenceController.class).updateSummary();
     }
 
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == AUTO_PIN_SETTING_ENABLING_REQUEST_CODE) {
+            if (resultCode == Activity.RESULT_OK) {
+                onAutoPinConfirmSettingChange(/* newState= */ true);
+            }
+        } else if (requestCode == AUTO_PIN_SETTING_DISABLING_REQUEST_CODE) {
+            if (resultCode == Activity.RESULT_OK) {
+                onAutoPinConfirmSettingChange(/* newState= */ false);
+            }
+        }
+    }
+
+    private void onAutoPinConfirmSettingChange(boolean newState) {
+        // update the auto pin confirm setting.
+        mLockPatternUtils.setAutoPinConfirm(newState, MY_USER_ID);
+        // store the pin length info to disk; If it fails, reset the setting to prev state.
+        if (!mLockPatternUtils.refreshStoredPinLength(MY_USER_ID)) {
+            mLockPatternUtils.setAutoPinConfirm(!newState, MY_USER_ID);
+        }
+        updatePreferenceStates();
+    }
+
     private static List<AbstractPreferenceController> buildPreferenceControllers(Context context,
             Fragment parent, Lifecycle lifecycle, LockPatternUtils lockPatternUtils) {
         final List<AbstractPreferenceController> controllers = new ArrayList<>();
         controllers.add(new PatternVisiblePreferenceController(
                 context, MY_USER_ID, lockPatternUtils));
+        controllers.add(new AutoPinConfirmPreferenceController(
+                context, MY_USER_ID, lockPatternUtils, parent));
         controllers.add(new PowerButtonInstantLockPreferenceController(
                 context, MY_USER_ID, lockPatternUtils));
         controllers.add(new LockAfterTimeoutPreferenceController(
