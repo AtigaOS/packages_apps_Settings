@@ -21,12 +21,16 @@ import static com.android.settingslib.search.SearchIndexable.MOBILE;
 
 import android.app.settings.SettingsEnums;
 import android.content.Context;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.ShapeDrawable;
 import android.os.Bundle;
 import android.provider.SearchIndexableResource;
 
 import androidx.fragment.app.Fragment;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
+import androidx.preference.PreferenceScreen;
 
 import com.android.settings.R;
 import com.android.settings.core.SubSettingLauncher;
@@ -35,15 +39,23 @@ import com.android.settings.search.BaseSearchIndexProvider;
 import com.android.settings.support.SupportPreferenceController;
 import com.android.settingslib.core.instrumentation.Instrumentable;
 import com.android.settingslib.search.SearchIndexable;
+import com.android.settingslib.widget.AdaptiveIconShapeDrawable;
+
+import id.my.atigaproject.atigasettings.util.MonetController;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @SearchIndexable(forTarget = MOBILE)
 public class TopLevelSettings extends DashboardFragment implements
         PreferenceFragmentCompat.OnPreferenceStartFragmentCallback {
 
     private static final String TAG = "TopLevelSettings";
+
+    private final Runnable mMonetListener = this::onMonetChanged;
+    private final Map<String, Integer> mDefaultIconPlateColors = new HashMap<>();
 
     public TopLevelSettings() {
         final Bundle args = new Bundle();
@@ -71,6 +83,73 @@ public class TopLevelSettings extends DashboardFragment implements
     public void onAttach(Context context) {
         super.onAttach(context);
         use(SupportPreferenceController.class).setActivity(getActivity());
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        MonetController.get(getContext()).addListener(mMonetListener);
+        applyMonetIcons();
+    }
+
+    @Override
+    public void onStop() {
+        MonetController.get(getContext()).removeListener(mMonetListener);
+        super.onStop();
+    }
+
+    private void onMonetChanged() {
+        applyMonetIcons();
+    }
+
+    private void applyMonetIcons() {
+        final PreferenceScreen screen = getPreferenceScreen();
+        if (screen == null || getContext() == null) {
+            return;
+        }
+        final MonetController monet = MonetController.get(getContext());
+        final boolean themed = monet.isThemedIconsEnabled();
+        final int[] colors = monet.getColors();
+        boolean changed = false;
+        for (int i = 0; i < screen.getPreferenceCount(); i++) {
+            final Preference preference = screen.getPreference(i);
+            final Drawable icon = preference.getIcon();
+            if (!(icon instanceof LayerDrawable)) {
+                continue;
+            }
+            final LayerDrawable layerDrawable = (LayerDrawable) icon.mutate();
+            if (layerDrawable.getNumberOfLayers() < 2) {
+                continue;
+            }
+            final Drawable plate = layerDrawable.getDrawable(0);
+            if (!(plate instanceof AdaptiveIconShapeDrawable)) {
+                continue;
+            }
+            final String key = preference.getKey();
+            Integer defaultPlateColor = mDefaultIconPlateColors.get(key);
+            if (defaultPlateColor == null) {
+                defaultPlateColor = ((ShapeDrawable) plate).getPaint().getColor();
+                mDefaultIconPlateColors.put(key, defaultPlateColor);
+            }
+            plate.mutate();
+            ((ShapeDrawable) plate).getPaint().setColor(
+                    themed ? colors[0] : defaultPlateColor);
+            final Drawable foreground = layerDrawable.getDrawable(1);
+            foreground.mutate();
+            if (themed) {
+                foreground.setTint(colors[1]);
+            } else {
+                foreground.setTintList(null);
+            }
+            changed = true;
+        }
+        if (changed && getListView() != null) {
+            getListView().post(() -> {
+                if (getListView() != null && getListView().getAdapter() != null) {
+                    getListView().getAdapter().notifyDataSetChanged();
+                }
+            });
+        }
     }
 
     @Override
