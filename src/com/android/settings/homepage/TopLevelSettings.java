@@ -21,11 +21,16 @@ import static com.android.settingslib.search.SearchIndexable.MOBILE;
 
 import android.app.settings.SettingsEnums;
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableWrapper;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.ShapeDrawable;
 import android.os.Bundle;
 import android.provider.SearchIndexableResource;
+import android.provider.Settings;
 
 import androidx.fragment.app.Fragment;
 import androidx.preference.Preference;
@@ -57,6 +62,7 @@ public class TopLevelSettings extends DashboardFragment implements
 
     private final Runnable mMonetListener = this::onMonetChanged;
     private final Map<String, Integer> mDefaultIconPlateColors = new HashMap<>();
+    private final Map<String, ColorStateList> mDefaultForegroundTints = new HashMap<>();
 
     public TopLevelSettings() {
         final Bundle args = new Bundle();
@@ -109,7 +115,8 @@ public class TopLevelSettings extends DashboardFragment implements
             return;
         }
         final MonetController monet = MonetController.get(getContext());
-        final boolean themed = monet.isThemedIconsEnabled();
+        final boolean themed = Settings.Secure.getInt(getContext().getContentResolver(),
+                MonetController.THEMED_ICON_KEY, 0) != 0;
         final int[] colors = monet.getColors();
         final boolean changed = applyMonetIcons(screen, themed, colors);
         if (changed && getListView() != null) {
@@ -152,15 +159,39 @@ public class TopLevelSettings extends DashboardFragment implements
                     themed ? colors[0] : defaultPlateColor);
             plate.invalidateSelf();
             final Drawable foreground = layerDrawable.getDrawable(1);
-            foreground.mutate();
-            if (themed) {
-                foreground.setTint(colors[1]);
-            } else {
-                foreground.setTintList(null);
+            final Drawable tintTarget = getTintTarget(foreground);
+            if (!mDefaultForegroundTints.containsKey(key)) {
+                mDefaultForegroundTints.put(key, tintTarget.getTintList());
             }
+            tintTarget.mutate();
+            if (themed) {
+                tintTarget.setTintMode(PorterDuff.Mode.SRC_IN);
+                tintTarget.setTintList(ColorStateList.valueOf(colors[1]));
+            } else {
+                ColorStateList defaultTint = mDefaultForegroundTints.get(key);
+                if (defaultTint == null) {
+                    defaultTint = ColorStateList.valueOf(Color.WHITE);
+                }
+                tintTarget.setTintMode(PorterDuff.Mode.SRC_IN);
+                tintTarget.setTintList(defaultTint);
+                tintTarget.clearColorFilter();
+            }
+            tintTarget.invalidateSelf();
             changed = true;
         }
         return changed;
+    }
+
+    private static Drawable getTintTarget(Drawable drawable) {
+        Drawable target = drawable;
+        while (target instanceof DrawableWrapper) {
+            final Drawable inner = ((DrawableWrapper) target).getDrawable();
+            if (inner == null) {
+                break;
+            }
+            target = inner;
+        }
+        return target;
     }
 
     @Override
