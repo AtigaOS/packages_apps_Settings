@@ -22,7 +22,6 @@ import static com.android.settingslib.search.SearchIndexable.MOBILE;
 import android.app.settings.SettingsEnums;
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.DrawableWrapper;
@@ -62,7 +61,7 @@ public class TopLevelSettings extends DashboardFragment implements
 
     private final Runnable mMonetListener = this::onMonetChanged;
     private final Map<String, Integer> mDefaultIconPlateColors = new HashMap<>();
-    private final Map<String, ColorStateList> mDefaultForegroundTints = new HashMap<>();
+    private final Map<String, Drawable.ConstantState> mDefaultForegroundStates = new HashMap<>();
 
     public TopLevelSettings() {
         final Bundle args = new Bundle();
@@ -160,23 +159,29 @@ public class TopLevelSettings extends DashboardFragment implements
             plate.invalidateSelf();
             final Drawable foreground = layerDrawable.getDrawable(1);
             final Drawable tintTarget = getTintTarget(foreground);
-            if (!mDefaultForegroundTints.containsKey(key)) {
-                mDefaultForegroundTints.put(key, tintTarget.getTintList());
+            if (!mDefaultForegroundStates.containsKey(key)) {
+                final Drawable.ConstantState defaultState = tintTarget.getConstantState();
+                if (defaultState != null) {
+                    mDefaultForegroundStates.put(key, defaultState);
+                }
             }
-            tintTarget.mutate();
             if (themed) {
+                tintTarget.mutate();
                 tintTarget.setTintMode(PorterDuff.Mode.SRC_IN);
                 tintTarget.setTintList(ColorStateList.valueOf(colors[1]));
+                tintTarget.invalidateSelf();
             } else {
-                ColorStateList defaultTint = mDefaultForegroundTints.get(key);
-                if (defaultTint == null) {
-                    defaultTint = ColorStateList.valueOf(Color.WHITE);
+                final Drawable.ConstantState defaultState = mDefaultForegroundStates.get(key);
+                if (defaultState != null) {
+                    layerDrawable.setDrawable(1, defaultState.newDrawable(getResources()).mutate());
+                } else {
+                    tintTarget.mutate();
+                    tintTarget.setTintMode(PorterDuff.Mode.SRC_IN);
+                    tintTarget.setTintList(null);
+                    tintTarget.clearColorFilter();
+                    tintTarget.invalidateSelf();
                 }
-                tintTarget.setTintMode(PorterDuff.Mode.SRC_IN);
-                tintTarget.setTintList(defaultTint);
-                tintTarget.clearColorFilter();
             }
-            tintTarget.invalidateSelf();
             changed = true;
         }
         return changed;
